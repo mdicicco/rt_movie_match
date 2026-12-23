@@ -33,6 +33,8 @@ USER_DATA_FILE = 'user_ratings.json'
 def load_data(filepath='good_reviews.pk'):
     """Load the critic-movie rating matrix."""
     data = pd.read_pickle(filepath)
+    # Scores are fractions of full marks, so anything outside 0-1 is a bad scrape
+    data = data.where((data >= 0) & (data <= 1))
     print(f"Loaded data: {len(data.index)} critics, {len(data.columns)} movies")
     return data
 
@@ -336,7 +338,10 @@ def calculate_critic_similarity(user_ratings, data):
     Uses Pearson correlation coefficient, which measures how well
     the ratings move together (both like/dislike the same movies).
     
-    Returns a DataFrame of critics sorted by similarity.
+    Returns a DataFrame of critics sorted by confidence_score, which discounts
+    a correlation based on only a few shared movies. Sorting by correlation
+    alone puts critics with 3 movies in common on top, since 3 points often
+    line up by chance.
     """
     if len(user_ratings) < 3:
         print("Need at least 3 rated movies to calculate similarity.")
@@ -379,7 +384,7 @@ def calculate_critic_similarity(user_ratings, data):
         return None
     
     result = pd.DataFrame(similarities)
-    result = result.sort_values('correlation', ascending=False)
+    result = result.sort_values('confidence_score', ascending=False)
     
     return result
 
